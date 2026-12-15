@@ -1,8 +1,8 @@
 # Training Copilot AWS — Backlog
 
-**Estados:** `PENDING`, `IN_PROGRESS`, `BLOCKED`, `IN_REVIEW`, `DONE`  
-**Región objetivo:** `us-east-2`  
-**Presupuesto objetivo propuesto:** USD 10/mes
+- **Estados** `PENDING`, `IN_PROGRESS`, `BLOCKED`, `IN_REVIEW`, `DONE`, `SUPERSEDED`
+- **Región objetivo** `us-east-2`
+- **Presupuesto objetivo propuesto** USD 10/mes
 
 Este backlog conserva el avance informado por el propietario. No se debe marcar una tarea como completada sin confirmación o evidencia.
 
@@ -16,7 +16,7 @@ Este backlog conserva el avance informado por el propietario. No se debe marcar 
 | T04 | Preparación del entorno local | DONE |
 | T05 | Crear y clonar repositorio GitHub | DONE |
 | T06 | Estructura inicial del monorepo | DONE |
-| T07 | Diseño e implementación de infraestructura base SAM | PENDING |
+| T07 | Infraestructura base SAM y fundación relacional | IN_PROGRESS |
 | T08 | Backend API y carga prefirmada S3 | PENDING |
 | T09 | ETL CSV, métricas y motor de reglas | PENDING |
 | T10 | Integración Bedrock y persistencia de diagnóstico | PENDING |
@@ -121,65 +121,98 @@ El propietario confirmó que creó el repositorio y lo clonó localmente. No cre
 
 `npm install`, `npm ci`, `npm run check`, `npm test` y `npm run build` pasaron. El frontend sirvió `/` con HTTP `200` y una prueba de Vitest verificó el contrato de salud del backend. `sam validate --lint` y `sam build` pasaron, y `GET /health` devolvió HTTP `200` con `{"status":"ok"}` en el emulador.
 
-## T07 — Infraestructura base AWS SAM
+## T07 — Infraestructura base SAM y fundación relacional
 
-**Estado:** PENDING  
-**Dependencias:** T03, T06, T02 recomendado
+**Estado general** `IN_PROGRESS`. T06 es la base local. T03 y la revisión de costos de T02 condicionan cualquier operación real de AWS.
 
-Definir template SAM para S3, DynamoDB, Lambdas, API Gateway, SNS y roles de mínimo privilegio, sujeto a disponibilidad y revisión de costos. Validar localmente. El despliegue requiere autorización explícita.
+| ID | Alcance | Estado y evidencia |
+| --- | --- | --- |
+| T07.01 | Revisión de IaC y del template existente | `DONE`. Revisión de solo lectura y confirmación del propietario. |
+| T07.02 | Declarar bucket S3 con retención del recurso | `DONE`. SAM validó y compiló localmente. |
+| T07.03 | Bloquear acceso público, deshabilitar ACL y declarar SSE-S3 | `DONE`. Controles comprobados en la plantilla compilada. |
+| T07.04 | CORS para cargas `PUT` desde el frontend | `DONE`. Patrón de origen, validación y empaquetado locales. |
+| T07.05 | Expiración a 30 días para claves `demo/` | `DONE` en local. Pasaron SAM y la comprobación del diff de la plantilla. |
+| T07.06 (V1) | Tabla DynamoDB On-Demand con `PK` y `SK` | `SUPERSEDED`. Conservada como antecedente de [ADR-013](DECISIONS.md#adr-013--postgresql-y-prisma-como-persistencia-principal). |
+| T07.06 (V2) | Diseñar el modelo relacional con PostgreSQL y Prisma | `PENDING`. Hay una propuesta documental. La revisión y aprobación del diseño por el propietario son el próximo paso. |
+| T07.07 | Adaptador Lambda ETL inicial | `PENDING`. Revisar después de T07.06. El handler delgado puede probarse con dobles antes de integrar la base. |
+| T07.08 | Permisos IAM de mínimo privilegio | `PENDING`. Depende del comportamiento aprobado de T07.07. Los cambios reales requieren T03 y autorización. |
+| T07.09 | Conectar eventos de S3 a Lambda | `PENDING`. Depende de T07.07 y T07.08. Definir filtro, reintentos y estrategia de idempotencia antes de habilitar la ingesta. |
+| T07.10 | Definir tópico SNS | `PENDING`. Revisar eventos y permisos aplicables. Suscripciones reales requieren aprobación. |
+| T07.11 | Definir retención de logs de funciones | `PENDING`. Depende de identificar las funciones y revisar costo y retención. |
+| T07.12 | Validar la infraestructura base y actualizar evidencia | `PENDING`. Depende de los cambios de SAM aprobados y sus pruebas locales. |
+
+### T07.06 — Diseño relacional con PostgreSQL y Prisma
+
+**Prioridad** Alta. **Entrada** Dirección V2 aprobada y [modelo candidato](DATA_MODEL.md).
+
+La aceptación de T07.06 es un modelo entidad-relación revisado que delimite el primer incremento, sus relaciones, invariantes, accesos autorizados, consultas e índices. Debe registrar preguntas pendientes sobre unidades, roles y reglas deportivas. Las tareas de implementación y conectividad se proponen como pasos posteriores con aprobación individual.
+
+| Paso propuesto | Dependencia | Entregable |
+| --- | --- | --- |
+| T07.06.a · Diseño entidad-relación | Confirmación del propietario | Revisar entidades, cardinalidades, restricciones, alcance multiusuario y consultas. |
+| T07.06.b · PostgreSQL local | T07.06.a | Configurar PostgreSQL con Docker Compose, volumen nombrado y base de pruebas separada. Documentar el arranque reproducible y verificar que los datos sigan disponibles tras reiniciar o recrear el servicio con el mismo volumen. |
+| T07.06.c · Integración de Prisma | T07.06.b | Elegir versiones y preparar Prisma Client, la configuración de conexión y el esquema del primer incremento. |
+| T07.06.d · Primeras migraciones | T07.06.c | Versionar y ejecutar las migraciones localmente. Validarlas en una base de pruebas aislada. |
+| T07.06.e · Repositorios y acceso a datos | T07.06.d | Implementar los accesos aprobados y probar el backend y el flujo frontend → API → PostgreSQL en local, con procesos nativos o contenedores. Incluir pruebas de autorización. |
+| T07.06.f · Estrategia de conexión para AWS | T07.06.c y evidencia de T07.06.e | Comparar conexión directa, pooling y proxy con concurrencia, red, costos y restricciones de cuenta. Esta evaluación no autoriza aprovisionar. |
+
+La integración completa de estos pasos sigue pendiente. El modelo histórico de DynamoDB queda fuera de las dependencias vigentes.
+
+**T07.06.06 — Base de Prisma 7.** Esquema PostgreSQL con los seis enums aprobados y configuración de la CLI en el workspace del backend. `prisma format` y `prisma validate` pasaron en local con Prisma 7.10.1, sin conexión a una base de datos. El esquema inicial se pudo validar antes de disponer del entorno PostgreSQL local. Las entidades, el cliente generado, la integración y las migraciones siguen pendientes.
 
 ## T08 — Backend API y carga prefirmada S3
 
 **Estado:** PENDING  
-**Dependencias:** T07
+**Dependencias:** T07.06.a para el contrato, T07.06.e para persistencia y T07.02–T07.04 para la ruta de carga. Cualquier uso real en AWS depende de las aprobaciones de infraestructura e identidad.
 
-Implementar endpoints y generación de URL prefirmada con validaciones, límites y claves de objeto controladas.
+Implementar API modular para usuarios, atletas, catálogo, registro directo e historial. Mantener la carga prefirmada con validaciones, límites y claves controladas. Evaluar Cognito y definir el vínculo de identidad y los permisos por recurso. Verificar el aislamiento antes de usar datos reales.
 
 ## T09 — ETL CSV, métricas y motor de reglas
 
 **Estado:** PENDING  
-**Dependencias:** T07, T08
+**Dependencias:** T08, T07.06.e y el contrato CSV. La ingesta por eventos depende también de T07.07–T07.09.
 
-Implementar parser CSV en Node.js/TypeScript, normalización, métricas y reglas determinísticas. Definir contrato CSV y umbrales antes de cerrar la tarea.
+Implementar parser CSV en Node.js y TypeScript, normalización, importación idempotente a PostgreSQL, métricas y reglas determinísticas. Compartir reglas entre registro directo e importación. Acordar unidades y umbrales antes de implementar sus cálculos.
 
 ## T10 — Bedrock y persistencia de diagnóstico
 
 **Estado:** PENDING  
-**Dependencias:** T09 y validación de disponibilidad en `us-east-2`
+**Dependencias:** T09, persistencia y trazabilidad en PostgreSQL, y disponibilidad autorizada en `us-east-2`
 
 Verificar modelo, permisos, precios y límites. Enviar solo resumen estadístico. Validar JSON con Zod y guardar propuesta como `PENDIENTE_APROBACION`. La invocación live requiere aprobación.
 
 ## T11 — Notificaciones SNS
 
 **Estado:** PENDING  
-**Dependencias:** T09, T10
+**Dependencias:** T09, T10 y tópico definido en T07.10.
 
 Enviar notificación al entrenador ante estados configurados. Validar suscripción y costos antes de usar SNS real.
 
 ## T12 — Frontend Next.js
 
 **Estado:** PENDING  
-**Dependencias:** T06, T08, T09, T10
+**Dependencias:** T06 y los contratos de T08. Las vistas de métricas y recomendaciones dependen de T09 y T10.
 
-Implementar vistas Alumno y Entrenador, carga CSV, gráficos, estado, diagnóstico y rutina.
+Implementar vistas Alumno y Entrenador, registro directo, catálogo, historial, carga CSV, gráficos, estado, diagnóstico y rutina.
 
 ## T13 — Aprobación e integración end-to-end
 
 **Estado:** PENDING  
-**Dependencias:** T08–T12
+**Dependencias:** T08–T12, repositorios de PostgreSQL y política de autorización aprobada.
 
-Implementar aprobación explícita, persistencia consistente e historial. Validar el flujo completo con datos ficticios.
+Implementar aprobación explícita, activación transaccional, trazabilidad e historial. Validar el flujo completo con datos ficticios y probar accesos entre usuarios antes de admitir datos reales.
 
 ## T14 — CI/CD, seguridad y entrega
 
 **Estado:** PENDING  
-**Dependencias:** tareas anteriores
+**Dependencias:** T07.12, T08–T13 y T07.06.f si se evalúa un despliegue con base administrada. T02 y T03 condicionan las operaciones AWS reales.
 
-Configurar GitHub Actions, pruebas, validación SAM, revisión de seguridad, documentación, datasets demo y video de demostración. OIDC y despliegue requieren compatibilidad y autorización.
+Configurar GitHub Actions, pruebas con PostgreSQL aislado, validación SAM, revisión de seguridad, documentación, datos ficticios y video de demostración. OIDC, despliegue y destinos de contenedores requieren compatibilidad y autorización.
 
 ## Reglas de actualización
 
 - Al iniciar una tarea, cambiar a `IN_PROGRESS`.
 - Si falta una decisión o permiso, usar `BLOCKED` y explicar el motivo.
 - Marcar `DONE` solo con evidencia o confirmación explícita.
+- Marcar `SUPERSEDED` cuando una decisión reemplaza una tarea y conservar su referencia histórica.
 - Registrar fecha, archivos, pruebas y resultado en `PROJECT_STATUS.md`.

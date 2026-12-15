@@ -1,13 +1,12 @@
 # Training Copilot AWS — Producto y análisis funcional
 
-**Versión:** 1.0  
-**Estado:** Base de producto para el MVP  
-**Fuente funcional:** `Planificación y Análisis del Sistema — Copiloto de Entrenamientos AWS.pdf`  
-**Decisiones posteriores:** backend Node.js/TypeScript y región AWS `us-east-2`.
+- **Versión** 2.0
+- **Estado** Dirección de producto aprobada. Funcionalidades planificadas salvo la evidencia registrada en el estado del proyecto.
+- **Fuente funcional** `Planificación y Análisis del Sistema — Copiloto de Entrenamientos AWS.pdf` y actualización arquitectónica del propietario.
 
 ## 1. Descripción del producto
 
-Training Copilot AWS es una plataforma de análisis de entrenamientos y copiloto de rutinas para gimnasios, clubes deportivos y servicios de entrenamiento personalizado.
+Training Copilot AWS es una aplicación multiusuario para registrar entrenamientos completos, consultar la evolución histórica y recibir recomendaciones de rendimiento. Sirve a atletas y entrenadores autorizados, con una posible evolución hacia gimnasios y clubes.
 
 En estos entornos, los entrenadores gestionan muchos alumnos y necesitan revisar registros semanales para identificar progreso, estancamientos, desequilibrios de volumen y posibles señales de sobrecarga. La revisión manual de planillas dificulta escalar el seguimiento individual.
 
@@ -26,6 +25,10 @@ La IA no debe activar rutinas por su cuenta ni emitir diagnósticos médicos. La
 ### 3.1 Vista Alumno
 
 El alumno podrá:
+
+- Gestionar su perfil deportivo.
+- Crear sesiones, elegir ejercicios de un catálogo y registrar series, repeticiones, peso y otras métricas aprobadas.
+- Consultar su historial de sesiones completas y sus estadísticas.
 - Cargar un CSV de entrenamientos.
 - Cargar un conjunto de datos ficticio de demostración.
 - Visualizar evolución semanal.
@@ -38,7 +41,8 @@ El alumno podrá:
 ### 3.2 Vista Entrenador
 
 El entrenador podrá:
-- Consultar un panel consolidado de alumnos.
+
+- Consultar un panel de los atletas para los que tenga autorización.
 - Identificar estados mediante un indicador tipo semáforo.
 - Seleccionar un alumno y revisar sus métricas.
 - Consultar diagnóstico, hallazgos y alertas.
@@ -46,11 +50,13 @@ El entrenador podrá:
 - Aprobar o rechazar la propuesta.
 - Consultar la rutina vigente.
 
-### 3.3 Simplificación de acceso del MVP
+### 3.3 Acceso multiusuario y demostración
 
-La especificación original propone un selector de rol directo y alumnos precargados para priorizar el flujo de datos e IA durante el MVP de 72 horas, evitando implementar inicialmente autenticación completa.
+Cada persona real tendrá una identidad vinculada a un usuario persistido. El backend autorizará las consultas, los cambios y las aprobaciones para el atleta solicitado. La relación entrenador-atleta y quién puede aprobar cada propuesta quedan por definir.
 
-Esta simplificación es exclusivamente para una demostración con datos ficticios. No habilita el uso con alumnos reales ni sustituye autenticación, autorización, privacidad y control de acceso en producción.
+**Histórico de V1.** El selector de rol con alumnos precargados se conserva como opción de demostración con datos ficticios. La estrategia para usuarios reales está en la [arquitectura V2](ARCHITECTURE.md#8-seguridad-y-autorización-multiusuario).
+
+Gimnasios y clubes son un caso de evolución. Se evaluarán organizaciones y membresías cuando haya requisitos concretos de delegación, roles y aislamiento. El alcance inicial se centra en usuarios y atletas autorizados.
 
 ## 4. Requerimientos funcionales
 
@@ -62,7 +68,10 @@ Esta simplificación es exclusivamente para una demostración con datos ficticio
 | RF-04 | Diagnóstico y rutina IA | Enviar un resumen estadístico a Amazon Bedrock y obtener JSON estructurado con hallazgos, alertas y una propuesta de actualización de rutina. |
 | RF-05 | Notificación proactiva | Ante Estancamiento o Sobrecarga, enviar una notificación por correo al entrenador mediante Amazon SNS. |
 | RF-06 | Aprobación de rutina | Permitir que el entrenador revise y apruebe la propuesta, actualizando la rutina vigente en la base de datos. |
-| RF-07 | Visualización | Mostrar gráficos de evolución semanal y detalle de rutina activa en las vistas Alumno y Entrenador. |
+| RF-07 | Visualización | Mostrar gráficos, evolución semanal y rutina activa en las vistas Alumno y Entrenador. |
+| RF-08 | Usuarios y perfiles | Vincular identidad y usuario. Mantener perfiles deportivos y acceso autorizado por atleta. |
+| RF-09 | Registro directo | Registrar sesiones, ejercicios ordenados y series con repeticiones y peso cuando correspondan. |
+| RF-10 | Historial | Consultar sesiones previas y tendencias de rendimiento sin perder el historial al cambiar una rutina o el catálogo. |
 
 ## 5. Estados de entrenamiento
 
@@ -89,8 +98,8 @@ Comparación de carga entre períodos. Deben definirse período base, unidades y
 
 ## 7. Requerimientos no funcionales
 
-- **Costos:** priorizar servicios bajo demanda y serverless; evitar recursos encendidos permanentemente.
-- **Seguridad:** mínimo privilegio en los roles de ejecución de Lambda.
+- **Costos.** Empezar con PostgreSQL local. Evaluar los costos fijos y variables antes de autorizar servicios administrados.
+- **Seguridad.** Aplicar mínimo privilegio, autorización de backend y pruebas de aislamiento entre usuarios. Usar datos ficticios hasta verificar estos controles.
 - **Consumo de IA:** limitar tokens y persistir diagnósticos para evitar invocaciones repetidas.
 - **Disponibilidad:** verificar disponibilidad regional de cada servicio y modelo.
 - **Despliegue reproducible:** definir infraestructura como código.
@@ -99,6 +108,10 @@ Comparación de carga entre períodos. Deben definirse período base, unidades y
 - **Observabilidad:** registrar fallos y eventos relevantes con retención controlada.
 
 ## 8. Criterios de aceptación del MVP
+
+El núcleo local debe registrar sesiones, ejercicios y series, preservar el historial y permitir consultas y métricas por atleta. Antes de incorporar usuarios reales se debe verificar autenticación y autorización, incluidas solicitudes con identificadores de otro usuario.
+
+El flujo de importación y recomendaciones conserva estos criterios:
 
 1. El alumno puede cargar un CSV de prueba.
 2. El archivo llega a S3 mediante URL prefirmada.
@@ -117,13 +130,13 @@ Comparación de carga entre períodos. Deben definirse período base, unidades y
 
 ## 9. Fuera de alcance inicial
 
-- Autenticación y autorización completas de usuarios finales.
-- Datos reales de alumnos en la demo.
+- Implementar Cognito y manejar datos reales durante la fase de diseño y demostración local.
+- Implementar un SaaS multi-tenant completo antes de justificar organizaciones, membresías y sus reglas de acceso.
 - Diagnóstico médico o recomendaciones clínicas.
 - Activación autónoma de rutinas por IA.
 - Integraciones con wearables, pagos o plataformas externas.
 - Entrenamiento de modelos propios.
-- Kubernetes y plataformas de contenedores.
+- Desplegar Kubernetes, EKS o contenedores de producción en esta etapa. Docker Compose para PostgreSQL local forma parte de la evolución aprobada.
 - Funcionalidades no necesarias para demostrar el flujo principal.
 
 ## 10. Trazabilidad de fuente y decisiones
@@ -132,4 +145,4 @@ La especificación original describe Lambda ETL en Python y menciona `us-east-1`
 - Backend de la aplicación en Node.js + TypeScript, no Python.
 - Región principal de cuenta `us-east-2` (Ohio), debido a restricciones regionales informadas por AWS.
 
-Por lo tanto, las reglas funcionales se conservan, pero su implementación se realizará en TypeScript y los servicios regionales se validarán en `us-east-2`.
+La V2 mantiene el CSV, las métricas, la clasificación, Bedrock, SNS y la aprobación humana. Agrega el registro directo de entrenamientos y la evolución multiusuario. Las decisiones técnicas y sus reemplazos están en [DECISIONS.md](DECISIONS.md).

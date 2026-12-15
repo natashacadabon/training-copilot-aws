@@ -1,6 +1,11 @@
 # training-copilot-aws
 
-Training Copilot AWS es una aplicación para gimnasios, clubes y entrenadores que centraliza el historial de entrenamiento de alumnos, calcula métricas objetivas, identifica posibles estancamientos o saltos bruscos de carga y propone ajustes de rutina mediante inteligencia artificial generativa.
+Training Copilot AWS es una aplicación multiusuario para registrar entrenamientos, consultar el historial y recibir recomendaciones de rendimiento. Los atletas consultan sus métricas y los entrenadores autorizados revisan las propuestas antes de activar una rutina.
+
+## Stack
+
+- **Disponible hoy.** Next.js con React y App Router, Node.js 22 y TypeScript, npm workspaces, Vitest y AWS SAM. La plantilla local define `GET /health` y el bucket privado de CSV.
+- **Dirección V2.** Monolito modular con PostgreSQL como base principal y Prisma para persistencia y migraciones. Docker y Docker Compose están aprobados para el entorno local de desarrollo y pruebas, cuya implementación sigue pendiente. El frontend y el backend podrán ejecutarse nativamente o en contenedores locales.
 
 ## Estructura
 
@@ -9,7 +14,7 @@ Training Copilot AWS es una aplicación para gimnasios, clubes y entrenadores qu
 | `apps/frontend`  | Frontend con Next.js App Router y TypeScript.           |
 | `apps/backend`   | Backend con Node.js y TypeScript para AWS Lambda.       |
 | `packages/types` | Contratos TypeScript compartidos.                       |
-| `infrastructure` | Plantilla AWS SAM para la API HTTP y su función Lambda. |
+| `infrastructure` | Plantilla AWS SAM para API HTTP, Lambda y el bucket S3. |
 
 Los workspaces comparten un `package-lock.json` en la raíz. El backend importa `HealthResponse` como tipo desde `@training-copilot/types`. El paquete de tipos se consume durante la compilación y no genera JavaScript.
 
@@ -52,4 +57,4 @@ Con Docker en ejecución en modo de contenedores Linux, inicia la API emulada co
 
 ## Seguimiento
 
-Consulta el [backlog](docs/BACKLOG.md) y el [estado del proyecto](docs/PROJECT_STATUS.md).
+Consulta la [arquitectura V2](docs/ARCHITECTURE.md), el [modelo relacional propuesto](docs/DATA_MODEL.md), el [backlog](docs/BACKLOG.md) y el [estado del proyecto](docs/PROJECT_STATUS.md).

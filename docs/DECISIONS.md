@@ -21,14 +21,14 @@ Estados posibles: `PROPUESTA`, `ACEPTADA`, `RECHAZADA`, `REEMPLAZADA`.
 
 ## ADR-003 — Arquitectura serverless para el MVP
 
-- **Estado:** ACEPTADA
+- **Estado:** REEMPLAZADA por [ADR-013](#adr-013--postgresql-y-prisma-como-persistencia-principal) y [ADR-014](#adr-014--monolito-modular-con-adaptadores-de-entrega). Se conserva el uso de API Gateway, Lambda, S3, Bedrock y SNS en la plataforma objetivo.
 - **Contexto:** El proyecto prioriza aprendizaje AWS, optimización de costos y un MVP acotado.
 - **Decisión:** Usar API Gateway, Lambda, S3, DynamoDB, Bedrock y SNS, sujeto a disponibilidad y costos en la cuenta real.
 - **Consecuencias:** Evitar administrar servidores y recursos permanentemente encendidos.
 
 ## ADR-004 — No utilizar contenedores en producción para el MVP
 
-- **Estado:** ACEPTADA
+- **Estado:** REEMPLAZADA como restricción permanente por [ADR-016](#adr-016--evolución-progresiva-hacia-contenedores-y-kubernetes). El despliegue de contenedores de producción sigue fuera de la etapa actual.
 - **Contexto:** Se consultó si el proyecto utilizaría contenedores.
 - **Decisión:** No utilizar Docker/ECS/EKS/Fargate en producción para el MVP. Docker queda como herramienta opcional de desarrollo local.
 - **Consecuencias:** Lambda será el entorno de ejecución del backend. SAM se usará para IaC y puede utilizar Docker opcionalmente para pruebas locales.
@@ -86,7 +86,7 @@ Estados posibles: `PROPUESTA`, `ACEPTADA`, `RECHAZADA`, `REEMPLAZADA`.
 
 ## ADR-012 — MVP de demostración sin autenticación completa
 
-- **Estado:** ACEPTADA CON ALCANCE LIMITADO
+- **Estado:** ACEPTADA SOLO PARA DEMOSTRACIÓN. [ADR-015](#adr-015--identidad-y-autorización-multiusuario) define la dirección para usuarios reales.
 - **Contexto:** La especificación original simplifica el acceso con un selector de rol y alumnos precargados para cumplir el alcance de 72 horas.
 - **Decisión:** Se permite esa simplificación únicamente con datos ficticios en la demo.
 - **Consecuencias:** No usar información real ni presentar la demo como lista para producción. Antes de producción, implementar autenticación, autorización y protección de datos.
@@ -97,6 +97,37 @@ Estados posibles: `PROPUESTA`, `ACEPTADA`, `RECHAZADA`, `REEMPLAZADA`.
 - Umbrales de estancamiento y sobrecarga.
 - Modelo Bedrock habilitado en `us-east-2`.
 - Modalidad exacta de hosting de Next.js.
-- Patrones de acceso definitivos de DynamoDB.
+- Cardinalidades, consultas, unidades y restricciones pendientes del modelo PostgreSQL.
+- Estrategia de conexión a PostgreSQL en AWS y elección de servicio administrado.
+- Proveedor de identidad, relación entrenador-atleta y justificación de organizaciones y membresías.
 - Mecanismo de CI/CD compatible con la cuenta.
-- Retención y eliminación de datos.
+- Retención y eliminación de datos reales. La expiración de 30 días para objetos `demo/` ya está definida y validada en el template local.
+
+## ADR-013 — PostgreSQL y Prisma como persistencia principal
+
+- **Estado** ACEPTADA. Implementación pendiente.
+- **Contexto.** El diseño inicial Single-Table de DynamoDB agrupaba perfiles, métricas y rutinas. El producto V2 registra sesiones con ejercicios y series, mantiene historial y necesita relaciones verificables entre métricas, análisis, propuestas y decisiones.
+- **Alternativas consideradas.** Mantener DynamoDB, usar PostgreSQL con SQL directo o adoptar PostgreSQL con Prisma. PostgreSQL aporta claves foráneas, consultas sobre relaciones y transacciones útiles para aprobar rutinas. Prisma aporta un esquema versionable, un cliente tipado y un flujo de migraciones. SQL directo reduciría dependencia del ORM a cambio de gestionar más partes del acceso a datos.
+- **Decisión.** PostgreSQL reemplaza a DynamoDB como fuente principal. Empezar localmente y encapsular Prisma Schema, Prisma Client y Prisma Migrate en la infraestructura de persistencia. Cualquier persistencia dual o sincronización requiere otro ADR.
+- **Consecuencias.** Diseñar antes las cardinalidades y el alcance de las consultas, versionar migraciones y usar una base PostgreSQL separada para pruebas. DynamoDB Single-Table queda como antecedente supersedido.
+- **Costos y riesgos.** El entorno local usa recursos del equipo. Una base administrada puede sumar instancia, almacenamiento, I/O, copias y red. En Lambda los pools por entorno pueden agotar conexiones. Evaluar reutilización de cliente, concurrencia y alternativas de pooling con mediciones. Un proxy añade costos y su efectividad depende del patrón de conexiones.
+- **Pendientes.** Versión de PostgreSQL y Prisma, modelo final, unidades, política de borrado, proveedor administrado, presupuesto de conexiones y compatibilidad con Free Plan en `us-east-2`. RDS PostgreSQL y RDS Proxy son opciones de evaluación. [Modelo propuesto](DATA_MODEL.md) · [Consideraciones de conexión](ARCHITECTURE.md#postgresql-desde-lambda)
+
+## ADR-014 — Monolito modular con adaptadores de entrega
+
+- **Estado** ACEPTADA. Implementación incremental pendiente.
+- **Decisión.** Organizar los dominios de usuarios, atletas, ejercicios, entrenamientos, progreso, rutinas y análisis. Separar dominio, aplicación, infraestructura y entrega. Lambda, un futuro proceso Node.js, Prisma y los servicios AWS quedan detrás de límites explícitos.
+- **Motivo y consecuencia.** Los mismos casos de uso se prueban y reutilizan entre runtimes. API Gateway y Lambda siguen siendo la entrada AWS inicial. Se conserva el procesamiento por eventos de S3 y la autorización y aprobación en los casos de uso. La división en servicios requeriría una necesidad demostrada.
+
+## ADR-015 — Identidad y autorización multiusuario
+
+- **Estado** ACEPTADA para aislamiento y autorización en el backend. Proveedor externo pendiente.
+- **Decisión.** Relacionar una identidad externa verificada con un `User` interno y autorizar operaciones por recurso y actor. Evaluar Cognito. Usar datos ficticios hasta verificar los controles para datos reales.
+- **Pendientes.** Alta y vinculación de cuentas, vínculo entrenador-atleta, roles de aprobación y necesidad de organizaciones y membresías. Antes de incorporar esta última capa, validar sus casos de uso y su impacto en el aislamiento.
+
+## ADR-016 — Evolución progresiva hacia contenedores y Kubernetes
+
+- **Estado** ACEPTADA como trayectoria. Despliegues pendientes de una decisión específica.
+- **Decisión.** Docker y Docker Compose están aprobados para desarrollo y pruebas locales. El entorno deberá levantar PostgreSQL con volumen persistente y base de pruebas separada, ejecutar migraciones Prisma y permitir probar el backend y el frontend contra la base local. Se admiten procesos nativos y contenedores locales, con la configuración de conexión fuera del dominio. Kubernetes queda como objetivo de aprendizaje.
+- **Motivo y costo.** Separar el runtime del núcleo de negocio permite comparar despliegues con el mismo backend. Antes de elegir un destino, comparar capacidad, costo fijo y variable, red, permisos y operación.
+- **Límites.** ECR, ECS, Fargate y EKS quedan fuera de esta etapa. El despliegue de contenedores en AWS y la creación de otros recursos reales requieren aprobación específica. La implementación local se aborda por incrementos del backlog.

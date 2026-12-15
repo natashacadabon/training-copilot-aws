@@ -4,6 +4,11 @@ Metadata:
   AWSToolsMetrics:
     AWSAgentToolkit: aws-cloudformation@3
 Transform: AWS::Serverless-2016-10-31
+Parameters:
+  FrontendOrigin:
+    Type: String
+    Default: http://localhost:3000
+    AllowedPattern: '^(http://localhost:3000|https://[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+)$'
 Resources:
   HealthFunction:
     Type: AWS::Serverless::Function
@@ -24,3 +29,40 @@ Resources:
           Properties:
             Path: /health
             Method: GET
+  TrainingUploadsBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: Stores workout CSV files for later processing.
+        must:
+          - Keep uploaded objects private.
+    Properties:
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        IgnorePublicAcls: true
+        BlockPublicPolicy: true
+        RestrictPublicBuckets: true
+      OwnershipControls:
+        Rules:
+          - ObjectOwnership: BucketOwnerEnforced
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      CorsConfiguration:
+        CorsRules:
+          - AllowedOrigins:
+              - !Ref FrontendOrigin
+            AllowedMethods:
+              - PUT
+            AllowedHeaders:
+              - Content-Type
+            MaxAge: 300
+      LifecycleConfiguration:
+        Rules:
+          - Id: ExpireDemoUploadsAfter30Days
+            Status: Enabled
+            Prefix: demo/
+            ExpirationInDays: 30

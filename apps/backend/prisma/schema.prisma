@@ -1,0 +1,46 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum ExerciseModality {
+  STRENGTH
+  CARDIO
+  MOBILITY
+}
+
+enum OrganizationRole {
+  OWNER
+  ADMIN
+  COACH
+  ATHLETE
+}
+
+enum MembershipStatus {
+  INVITED
+  ACTIVE
+  SUSPENDED
+  REVOKED
+}
+
+enum AssignmentStatus {
+  ACTIVE
+  REVOKED
+  ENDED
+}
+
+enum WorkoutSessionStatus {
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum AuditActorType {
+  USER
+  SYSTEM
+  AI
+}

@@ -1,0 +1,26 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: Punto de entrada del backend de Training Copilot AWS para verificar la respuesta de la API mediante una función Lambda.
+Metadata:
+  AWSToolsMetrics:
+    AWSAgentToolkit: aws-cloudformation@3
+Transform: AWS::Serverless-2016-10-31
+Resources:
+  HealthFunction:
+    Type: AWS::Serverless::Function
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: Permite verificar la integracion HTTP con una respuesta fija.
+        must:
+          - El artefacto compilado debe exportar handler desde health.mjs.
+          - La respuesta de salud solo contiene el estado de la API.
+    Properties:
+      Runtime: nodejs22.x
+      Handler: health.handler
+      CodeUri: ../apps/backend/dist/
+      Timeout: 3
+      Events:
+        Health:
+          Type: HttpApi
+          Properties:
+            Path: /health
+            Method: GET

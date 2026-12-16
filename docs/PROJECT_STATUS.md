@@ -45,7 +45,7 @@ El repositorio tiene la ruta `GET /health` y una definición SAM de S3 con bloqu
 | T06 | Estructura monorepo | DONE | Instalación, compilación, calidad y emulación verificadas en local. |
 | T07 | Infraestructura base y fundación relacional | IN_PROGRESS | T07.01–T07.05 revisadas o validadas en local. |
 | T07.06 (V1) | Diseño DynamoDB Single-Table | SUPERSEDED | Reemplazado por ADR-013. |
-| T07.06 (V2) | Diseño relacional con PostgreSQL y Prisma | IN_PROGRESS | Decisiones de dominio aprobadas. Bloques 1 (User y AthleteProfile) y 2 (organizaciones y membresías) validados en local, sin base conectada. |
+| T07.06 (V2) | Diseño relacional con PostgreSQL y Prisma | IN_PROGRESS | Decisiones de dominio aprobadas. Bloques 1 (User y AthleteProfile) 2 (organizaciones y membresías) y 3 (asignaciones) validados en local, sin base conectada. |
 
 Consultar `BACKLOG.md` para el alcance completo.
 
@@ -106,5 +106,6 @@ Esperar la confirmación del propietario para revisar el [modelo candidato](DATA
 | 2026-12-15 | T07.06.06 incorpora Prisma y Prisma Client 7.10.1 al backend. `prisma format` y `prisma validate` pasan para el esquema de seis enums y su configuración, con una URL ficticia y sin conexión a una base. |
 | 2026-12-16 | T07.06 bloque 1 agrega `User` y `AthleteProfile` al esquema e ignora `apps/backend/generated/`. Pasan `prisma format`, `prisma validate`, `prisma migrate diff --from-empty`, typecheck, lint, test y `git diff --check`. `npm run check` sigue fallando por el formato previo de `AGENTS.md`. Sin migraciones ni base conectada. |
 | 2026-12-16 | T07.06 bloque 2 agrega `Organization`, `OrganizationMembership`, `MembershipRole` y el enum `OrganizationStatus`. Pasan `prisma format`, `prisma validate`, `prisma migrate diff --from-empty`, `prisma generate` con `tsc`, typecheck, lint, test y `git diff --check`. Sin migraciones ni base conectada. |
+| 2026-12-16 | T07.06 bloque 3 agrega `CoachAthleteAssignment` con FK compuestas a `OrganizationMembership(id, organizationId)`. Pasan `prisma format`, `prisma validate`, `prisma migrate diff --from-empty` (con las dos FK compuestas), `prisma generate` con `tsc`, typecheck, lint, test y `git diff --check`. Sin migraciones ni base conectada. |
 
 Actualizá este archivo cuando haya evidencia nueva. No agregues resultados hipotéticos.

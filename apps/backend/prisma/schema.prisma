@@ -82,6 +82,7 @@ model Organization {
   updatedAt DateTime           @updatedAt @db.Timestamptz(3)
 
   memberships OrganizationMembership[]
+  assignments CoachAthleteAssignment[]
 }
 
 model OrganizationMembership {
@@ -97,7 +98,11 @@ model OrganizationMembership {
   user         User             @relation(fields: [userId], references: [id], onDelete: Restrict)
   roles        MembershipRole[]
 
+  coachAssignments   CoachAthleteAssignment[] @relation("CoachMembership")
+  athleteAssignments CoachAthleteAssignment[] @relation("AthleteMembership")
+
   @@unique([organizationId, userId])
+  @@unique([id, organizationId])
 }
 
 model MembershipRole {
@@ -108,4 +113,26 @@ model MembershipRole {
   membership OrganizationMembership @relation(fields: [membershipId], references: [id], onDelete: Restrict)
 
   @@id([membershipId, role])
+}
+
+model CoachAthleteAssignment {
+  id                  String           @id @default(uuid()) @db.Uuid
+  organizationId      String           @db.Uuid
+  coachMembershipId   String           @db.Uuid
+  athleteMembershipId String           @db.Uuid
+  status              AssignmentStatus @default(ACTIVE)
+  canViewHistory      Boolean          @default(true)
+  canRecordWorkouts   Boolean          @default(false)
+  canEditWorkouts     Boolean          @default(false)
+  canReviewProposals  Boolean          @default(false)
+  createdAt           DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt           DateTime         @updatedAt @db.Timestamptz(3)
+  endedAt             DateTime?        @db.Timestamptz(3)
+
+  organization      Organization           @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  coachMembership   OrganizationMembership @relation("CoachMembership", fields: [coachMembershipId, organizationId], references: [id, organizationId], onDelete: Restrict)
+  athleteMembership OrganizationMembership @relation("AthleteMembership", fields: [athleteMembershipId, organizationId], references: [id, organizationId], onDelete: Restrict)
+
+  @@index([coachMembershipId, status])
+  @@index([athleteMembershipId, status])
 }

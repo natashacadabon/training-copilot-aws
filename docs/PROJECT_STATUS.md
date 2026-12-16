@@ -45,7 +45,7 @@ El repositorio tiene la ruta `GET /health` y una definición SAM de S3 con bloqu
 | T06 | Estructura monorepo | DONE | Instalación, compilación, calidad y emulación verificadas en local. |
 | T07 | Infraestructura base y fundación relacional | IN_PROGRESS | T07.01–T07.05 revisadas o validadas en local. |
 | T07.06 (V1) | Diseño DynamoDB Single-Table | SUPERSEDED | Reemplazado por ADR-013. |
-| T07.06 (V2) | Diseño relacional con PostgreSQL y Prisma | IN_PROGRESS | Bloques 1 a 4 (identidad, organizaciones, asignaciones, catálogo y entrenamientos) validados en local, sin base conectada. |
+| T07.06 (V2) | Diseño relacional con PostgreSQL y Prisma | IN_PROGRESS | Bloques 1 a 5 (identidad, organizaciones, asignaciones, entrenamientos y planes) validados en local, sin base conectada. |
 
 Consultar `BACKLOG.md` para el alcance completo.
 
@@ -108,5 +108,6 @@ Esperar la confirmación del propietario para revisar el [modelo candidato](DATA
 | 2026-12-16 | T07.06 bloque 2 agrega `Organization`, `OrganizationMembership`, `MembershipRole` y el enum `OrganizationStatus`. Pasan `prisma format`, `prisma validate`, `prisma migrate diff --from-empty`, `prisma generate` con `tsc`, typecheck, lint, test y `git diff --check`. Sin migraciones ni base conectada. |
 | 2026-12-16 | T07.06 bloque 3 agrega `CoachAthleteAssignment` con FK compuestas a `OrganizationMembership(id, organizationId)`. Pasan `prisma format`, `prisma validate`, `prisma migrate diff --from-empty` (con las dos FK compuestas), `prisma generate` con `tsc`, typecheck, lint, test y `git diff --check`. Sin migraciones ni base conectada. |
 | 2026-12-16 | T07.06 bloque 4 agrega `Exercise`, `WorkoutSession`, `WorkoutExercise`, `WorkoutSet` y los enums `ExerciseStatus` y `WorkoutSource`, con FK compuestas por modalidad y `Decimal` para peso y distancia. Pasan `prisma format`, `prisma validate`, `prisma migrate diff --from-empty`, `prisma generate` con `tsc`, typecheck, lint, test y `git diff --check`. Sin migraciones ni base conectada. |
+| 2026-12-16 | T07.06 bloque 5 agrega `TrainingPlan`, `TrainingPlanVersion`, `PlanDay`, `PlanExercise`, el enum `PlanVersionStatus` y la FK opcional `WorkoutSession.planDayId`. Pasan `prisma format`, `prisma validate`, `prisma migrate diff --from-empty`, `prisma generate` con `tsc`, typecheck, lint, test y `git diff --check`. Sin migraciones ni base conectada. |
 
 Actualizá este archivo cuando haya evidencia nueva. No agregues resultados hipotéticos.

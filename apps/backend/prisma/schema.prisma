@@ -60,6 +60,14 @@ enum WorkoutSource {
   CSV_IMPORT
 }
 
+enum PlanVersionStatus {
+  DRAFT
+  PROPOSED
+  ACTIVE
+  SUPERSEDED
+  REJECTED
+}
+
 model User {
   id              String   @id @default(uuid()) @db.Uuid
   identityIssuer  String?
@@ -84,6 +92,7 @@ model AthleteProfile {
 
   user     User             @relation(fields: [userId], references: [id], onDelete: Restrict)
   sessions WorkoutSession[]
+  plans    TrainingPlan[]
 }
 
 model Organization {
@@ -160,6 +169,7 @@ model Exercise {
   updatedAt   DateTime         @updatedAt @db.Timestamptz(3)
 
   workoutExercises WorkoutExercise[]
+  planExercises    PlanExercise[]
 
   @@unique([id, modality])
 }
@@ -168,6 +178,7 @@ model WorkoutSession {
   id               String               @id @default(uuid()) @db.Uuid
   athleteProfileId String               @db.Uuid
   recordedByUserId String               @db.Uuid
+  planDayId        String?              @db.Uuid
   status           WorkoutSessionStatus @default(IN_PROGRESS)
   source           WorkoutSource        @default(MANUAL)
   startedAt        DateTime             @db.Timestamptz(3)
@@ -180,9 +191,11 @@ model WorkoutSession {
 
   athleteProfile AthleteProfile    @relation(fields: [athleteProfileId], references: [id], onDelete: Restrict)
   recordedBy     User              @relation(fields: [recordedByUserId], references: [id], onDelete: Restrict)
+  planDay        PlanDay?          @relation(fields: [planDayId], references: [id], onDelete: Restrict)
   exercises      WorkoutExercise[]
 
   @@index([athleteProfileId, startedAt, id])
+  @@index([planDayId])
 }
 
 model WorkoutExercise {
@@ -217,4 +230,70 @@ model WorkoutSet {
   workoutExercise WorkoutExercise @relation(fields: [workoutExerciseId, modality], references: [id, modality], onDelete: Restrict, onUpdate: Restrict)
 
   @@unique([workoutExerciseId, position])
+}
+
+model TrainingPlan {
+  id               String   @id @default(uuid()) @db.Uuid
+  athleteProfileId String   @db.Uuid
+  name             String
+  createdAt        DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime @updatedAt @db.Timestamptz(3)
+
+  athleteProfile AthleteProfile        @relation(fields: [athleteProfileId], references: [id], onDelete: Restrict)
+  versions       TrainingPlanVersion[]
+
+  @@index([athleteProfileId])
+}
+
+model TrainingPlanVersion {
+  id               String            @id @default(uuid()) @db.Uuid
+  trainingPlanId   String            @db.Uuid
+  versionNumber    Int
+  status           PlanVersionStatus @default(DRAFT)
+  basedOnVersionId String?           @db.Uuid
+  createdAt        DateTime          @default(now()) @db.Timestamptz(3)
+  activatedAt      DateTime?         @db.Timestamptz(3)
+  supersededAt     DateTime?         @db.Timestamptz(3)
+
+  trainingPlan TrainingPlan          @relation(fields: [trainingPlanId], references: [id], onDelete: Restrict)
+  basedOn      TrainingPlanVersion?  @relation("VersionLineage", fields: [basedOnVersionId], references: [id], onDelete: Restrict)
+  derived      TrainingPlanVersion[] @relation("VersionLineage")
+  days         PlanDay[]
+
+  @@unique([trainingPlanId, versionNumber])
+}
+
+model PlanDay {
+  id                    String @id @default(uuid()) @db.Uuid
+  trainingPlanVersionId String @db.Uuid
+  position              Int
+  name                  String
+
+  version   TrainingPlanVersion @relation(fields: [trainingPlanVersionId], references: [id], onDelete: Restrict)
+  exercises PlanExercise[]
+  sessions  WorkoutSession[]
+
+  @@unique([trainingPlanVersionId, position])
+}
+
+model PlanExercise {
+  id                    String           @id @default(uuid()) @db.Uuid
+  planDayId             String           @db.Uuid
+  exerciseId            String           @db.Uuid
+  modality              ExerciseModality
+  position              Int
+  targetSets            Int?
+  targetRepsMin         Int?
+  targetRepsMax         Int?
+  targetWeightKg        Decimal?         @db.Decimal(6, 2)
+  targetDurationSeconds Int?
+  targetDistanceMeters  Decimal?         @db.Decimal(9, 2)
+  restSeconds           Int?
+  notes                 String?
+
+  planDay  PlanDay  @relation(fields: [planDayId], references: [id], onDelete: Restrict)
+  exercise Exercise @relation(fields: [exerciseId, modality], references: [id, modality], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([planDayId, position])
+  @@index([exerciseId])
 }

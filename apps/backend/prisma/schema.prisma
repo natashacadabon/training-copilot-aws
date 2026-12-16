@@ -50,6 +50,16 @@ enum OrganizationStatus {
   ARCHIVED
 }
 
+enum ExerciseStatus {
+  ACTIVE
+  DEPRECATED
+}
+
+enum WorkoutSource {
+  MANUAL
+  CSV_IMPORT
+}
+
 model User {
   id              String   @id @default(uuid()) @db.Uuid
   identityIssuer  String?
@@ -58,8 +68,9 @@ model User {
   createdAt       DateTime @default(now()) @db.Timestamptz(3)
   updatedAt       DateTime @updatedAt @db.Timestamptz(3)
 
-  athleteProfile AthleteProfile?
-  memberships    OrganizationMembership[]
+  athleteProfile   AthleteProfile?
+  memberships      OrganizationMembership[]
+  recordedSessions WorkoutSession[]
 
   @@unique([identityIssuer, identitySubject])
 }
@@ -71,7 +82,8 @@ model AthleteProfile {
   createdAt DateTime @default(now()) @db.Timestamptz(3)
   updatedAt DateTime @updatedAt @db.Timestamptz(3)
 
-  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+  user     User             @relation(fields: [userId], references: [id], onDelete: Restrict)
+  sessions WorkoutSession[]
 }
 
 model Organization {
@@ -135,4 +147,74 @@ model CoachAthleteAssignment {
 
   @@index([coachMembershipId, status])
   @@index([athleteMembershipId, status])
+}
+
+model Exercise {
+  id          String           @id @default(uuid()) @db.Uuid
+  slug        String           @unique
+  name        String
+  description String?
+  modality    ExerciseModality
+  status      ExerciseStatus   @default(ACTIVE)
+  createdAt   DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime         @updatedAt @db.Timestamptz(3)
+
+  workoutExercises WorkoutExercise[]
+
+  @@unique([id, modality])
+}
+
+model WorkoutSession {
+  id               String               @id @default(uuid()) @db.Uuid
+  athleteProfileId String               @db.Uuid
+  recordedByUserId String               @db.Uuid
+  status           WorkoutSessionStatus @default(IN_PROGRESS)
+  source           WorkoutSource        @default(MANUAL)
+  startedAt        DateTime             @db.Timestamptz(3)
+  durationSeconds  Int?
+  notes            String?
+  version          Int                  @default(1)
+  createdAt        DateTime             @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime             @updatedAt @db.Timestamptz(3)
+  deletedAt        DateTime?            @db.Timestamptz(3)
+
+  athleteProfile AthleteProfile    @relation(fields: [athleteProfileId], references: [id], onDelete: Restrict)
+  recordedBy     User              @relation(fields: [recordedByUserId], references: [id], onDelete: Restrict)
+  exercises      WorkoutExercise[]
+
+  @@index([athleteProfileId, startedAt, id])
+}
+
+model WorkoutExercise {
+  id               String           @id @default(uuid()) @db.Uuid
+  workoutSessionId String           @db.Uuid
+  exerciseId       String           @db.Uuid
+  modality         ExerciseModality
+  position         Int
+  notes            String?
+
+  workoutSession WorkoutSession @relation(fields: [workoutSessionId], references: [id], onDelete: Restrict)
+  exercise       Exercise       @relation(fields: [exerciseId, modality], references: [id, modality], onDelete: Restrict, onUpdate: Restrict)
+  sets           WorkoutSet[]
+
+  @@unique([workoutSessionId, position])
+  @@unique([id, modality])
+  @@index([exerciseId])
+}
+
+model WorkoutSet {
+  id                String           @id @default(uuid()) @db.Uuid
+  workoutExerciseId String           @db.Uuid
+  modality          ExerciseModality
+  position          Int
+  repetitions       Int?
+  weightKg          Decimal?         @db.Decimal(6, 2)
+  durationSeconds   Int?
+  distanceMeters    Decimal?         @db.Decimal(9, 2)
+  restSeconds       Int?
+  notes             String?
+
+  workoutExercise WorkoutExercise @relation(fields: [workoutExerciseId, modality], references: [id, modality], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([workoutExerciseId, position])
 }

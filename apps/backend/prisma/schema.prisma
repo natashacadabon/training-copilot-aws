@@ -70,6 +70,24 @@ enum AuditAction {
   REVOKE
 }
 
+enum AnalysisStatus {
+  PENDING
+  COMPLETED
+  FAILED
+}
+
+enum ProposalStatus {
+  PENDING_APPROVAL
+  APPROVED
+  REJECTED
+  WITHDRAWN
+}
+
+enum ReviewDecision {
+  APPROVED
+  REJECTED
+}
+
 enum PlanVersionStatus {
   DRAFT
   PROPOSED
@@ -90,6 +108,7 @@ model User {
   memberships      OrganizationMembership[]
   recordedSessions WorkoutSession[]
   auditEvents      AuditEvent[]
+  reviews          RoutineReview[]
 
   @@unique([identityIssuer, identitySubject])
 }
@@ -104,6 +123,7 @@ model AthleteProfile {
   user     User             @relation(fields: [userId], references: [id], onDelete: Restrict)
   sessions WorkoutSession[]
   plans    TrainingPlan[]
+  analyses AIAnalysis[]
 }
 
 model Organization {
@@ -164,6 +184,7 @@ model CoachAthleteAssignment {
   organization      Organization           @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   coachMembership   OrganizationMembership @relation("CoachMembership", fields: [coachMembershipId, organizationId], references: [id, organizationId], onDelete: Restrict)
   athleteMembership OrganizationMembership @relation("AthleteMembership", fields: [athleteMembershipId, organizationId], references: [id, organizationId], onDelete: Restrict)
+  reviews           RoutineReview[]
 
   @@index([coachMembershipId, status])
   @@index([athleteMembershipId, status])
@@ -266,10 +287,12 @@ model TrainingPlanVersion {
   activatedAt      DateTime?         @db.Timestamptz(3)
   supersededAt     DateTime?         @db.Timestamptz(3)
 
-  trainingPlan TrainingPlan          @relation(fields: [trainingPlanId], references: [id], onDelete: Restrict)
-  basedOn      TrainingPlanVersion?  @relation("VersionLineage", fields: [basedOnVersionId], references: [id], onDelete: Restrict)
-  derived      TrainingPlanVersion[] @relation("VersionLineage")
-  days         PlanDay[]
+  trainingPlan        TrainingPlan          @relation(fields: [trainingPlanId], references: [id], onDelete: Restrict)
+  basedOn             TrainingPlanVersion?  @relation("VersionLineage", fields: [basedOnVersionId], references: [id], onDelete: Restrict)
+  derived             TrainingPlanVersion[] @relation("VersionLineage")
+  days                PlanDay[]
+  proposalAsCandidate RoutineProposal?      @relation("CandidateVersion")
+  proposalsAsBase     RoutineProposal[]     @relation("BaseVersion")
 
   @@unique([trainingPlanId, versionNumber])
 }
@@ -326,4 +349,59 @@ model AuditEvent {
 
   @@index([entityType, entityId, occurredAt])
   @@index([actorUserId, occurredAt])
+}
+
+model AIAnalysis {
+  id               String         @id @default(uuid()) @db.Uuid
+  athleteProfileId String         @db.Uuid
+  status           AnalysisStatus @default(PENDING)
+  periodStart      DateTime       @db.Date
+  periodEnd        DateTime       @db.Date
+  inputSnapshot    Json
+  modelId          String?
+  promptVersion    String?
+  result           Json?
+  errorMessage     String?
+  createdAt        DateTime       @default(now()) @db.Timestamptz(3)
+  completedAt      DateTime?      @db.Timestamptz(3)
+
+  athleteProfile AthleteProfile    @relation(fields: [athleteProfileId], references: [id], onDelete: Restrict)
+  proposals      RoutineProposal[]
+
+  @@index([athleteProfileId, createdAt])
+}
+
+model RoutineProposal {
+  id                 String         @id @default(uuid()) @db.Uuid
+  aiAnalysisId       String         @db.Uuid
+  basePlanVersionId  String?        @db.Uuid
+  candidateVersionId String         @unique @db.Uuid
+  status             ProposalStatus @default(PENDING_APPROVAL)
+  summary            String
+  createdAt          DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt          DateTime       @updatedAt @db.Timestamptz(3)
+
+  aiAnalysis       AIAnalysis           @relation(fields: [aiAnalysisId], references: [id], onDelete: Restrict)
+  basePlanVersion  TrainingPlanVersion? @relation("BaseVersion", fields: [basePlanVersionId], references: [id], onDelete: Restrict)
+  candidateVersion TrainingPlanVersion  @relation("CandidateVersion", fields: [candidateVersionId], references: [id], onDelete: Restrict)
+  review           RoutineReview?
+
+  @@index([aiAnalysisId])
+  @@index([basePlanVersionId])
+}
+
+model RoutineReview {
+  id                String         @id @default(uuid()) @db.Uuid
+  routineProposalId String         @unique @db.Uuid
+  reviewerUserId    String         @db.Uuid
+  assignmentId      String?        @db.Uuid
+  decision          ReviewDecision
+  comment           String?
+  decidedAt         DateTime       @default(now()) @db.Timestamptz(3)
+
+  proposal   RoutineProposal         @relation(fields: [routineProposalId], references: [id], onDelete: Restrict)
+  reviewer   User                    @relation(fields: [reviewerUserId], references: [id], onDelete: Restrict)
+  assignment CoachAthleteAssignment? @relation(fields: [assignmentId], references: [id], onDelete: Restrict)
+
+  @@index([reviewerUserId, decidedAt])
 }

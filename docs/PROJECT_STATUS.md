@@ -45,7 +45,7 @@ El repositorio tiene la ruta `GET /health` y una definición SAM de S3 con bloqu
 | T06 | Estructura monorepo | DONE | Instalación, compilación, calidad y emulación verificadas en local. |
 | T07 | Infraestructura base y fundación relacional | IN_PROGRESS | T07.01–T07.05 revisadas o validadas en local. |
 | T07.06 (V1) | Diseño DynamoDB Single-Table | SUPERSEDED | Reemplazado por ADR-013. |
-| T07.06 (V2) | Diseño relacional con PostgreSQL y Prisma | PENDING | Modelo candidato documentado. Revisión y confirmación pendientes. |
+| T07.06 (V2) | Diseño relacional con PostgreSQL y Prisma | IN_PROGRESS | Decisiones de dominio aprobadas. Bloque 1 (User y AthleteProfile) validado en local, sin base conectada. |
 
 Consultar `BACKLOG.md` para el alcance completo.
 
@@ -104,5 +104,6 @@ Esperar la confirmación del propietario para revisar el [modelo candidato](DATA
 | 2026-12-15 | V2 documenta PostgreSQL y Prisma, monolito modular, aislamiento de usuarios y la evolución hacia contenedores. Se registra la sustitución de DynamoDB y se reformula T07.06 como revisión del diseño relacional. |
 | 2026-12-15 | Se aprueba Docker Compose para el entorno local, con persistencia tras reinicios, migraciones Prisma y pruebas del flujo frontend → backend → PostgreSQL. La configuración queda pendiente de los incrementos de T07.06. |
 | 2026-12-15 | T07.06.06 incorpora Prisma y Prisma Client 7.10.1 al backend. `prisma format` y `prisma validate` pasan para el esquema de seis enums y su configuración, con una URL ficticia y sin conexión a una base. |
+| 2026-12-16 | T07.06 bloque 1 agrega `User` y `AthleteProfile` al esquema e ignora `apps/backend/generated/`. Pasan `prisma format`, `prisma validate`, `prisma migrate diff --from-empty`, typecheck, lint, test y `git diff --check`. `npm run check` sigue fallando por el formato previo de `AGENTS.md`. Sin migraciones ni base conectada. |
 
 Actualizá este archivo cuando haya evidencia nueva. No agregues resultados hipotéticos.

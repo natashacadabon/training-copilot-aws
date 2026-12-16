@@ -44,3 +44,26 @@ enum AuditActorType {
   SYSTEM
   AI
 }
+
+model User {
+  id              String   @id @default(uuid()) @db.Uuid
+  identityIssuer  String?
+  identitySubject String?
+  displayName     String
+  createdAt       DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime @updatedAt @db.Timestamptz(3)
+
+  athleteProfile AthleteProfile?
+
+  @@unique([identityIssuer, identitySubject])
+}
+
+model AthleteProfile {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @unique @db.Uuid
+  timezone  String
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+}

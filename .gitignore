@@ -161,3 +161,6 @@ next-env.d.ts
 
 # AWS SAM local build output
 .aws-sam/
+
+# Prisma Client generated output
+apps/backend/generated/

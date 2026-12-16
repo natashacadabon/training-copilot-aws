@@ -60,6 +60,16 @@ enum WorkoutSource {
   CSV_IMPORT
 }
 
+enum AuditAction {
+  CREATE
+  UPDATE
+  DELETE
+  RESTORE
+  APPROVE
+  REJECT
+  REVOKE
+}
+
 enum PlanVersionStatus {
   DRAFT
   PROPOSED
@@ -79,6 +89,7 @@ model User {
   athleteProfile   AthleteProfile?
   memberships      OrganizationMembership[]
   recordedSessions WorkoutSession[]
+  auditEvents      AuditEvent[]
 
   @@unique([identityIssuer, identitySubject])
 }
@@ -296,4 +307,23 @@ model PlanExercise {
 
   @@unique([planDayId, position])
   @@index([exerciseId])
+}
+
+model AuditEvent {
+  id             String         @id @default(uuid()) @db.Uuid
+  occurredAt     DateTime       @default(now()) @db.Timestamptz(3)
+  actorType      AuditActorType
+  actorUserId    String?        @db.Uuid
+  organizationId String?        @db.Uuid
+  entityType     String
+  entityId       String         @db.Uuid
+  action         AuditAction
+  reason         String?
+  changes        Json
+  correlationId  String?
+
+  actor User? @relation(fields: [actorUserId], references: [id], onDelete: Restrict)
+
+  @@index([entityType, entityId, occurredAt])
+  @@index([actorUserId, occurredAt])
 }

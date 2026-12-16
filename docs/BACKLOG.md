@@ -133,7 +133,7 @@ El propietario confirmó que creó el repositorio y lo clonó localmente. No cre
 | T07.04 | CORS para cargas `PUT` desde el frontend | `DONE`. Patrón de origen, validación y empaquetado locales. |
 | T07.05 | Expiración a 30 días para claves `demo/` | `DONE` en local. Pasaron SAM y la comprobación del diff de la plantilla. |
 | T07.06 (V1) | Tabla DynamoDB On-Demand con `PK` y `SK` | `SUPERSEDED`. Conservada como antecedente de [ADR-013](DECISIONS.md#adr-013--postgresql-y-prisma-como-persistencia-principal). |
-| T07.06 (V2) | Diseñar el modelo relacional con PostgreSQL y Prisma | `IN_PROGRESS`. Decisiones de dominio aprobadas el 2026-12-16 y DER completo propuesto. Se implementa por bloques; el bloque 1 está validado en local. |
+| T07.06 (V2) | Diseñar el modelo relacional con PostgreSQL y Prisma | `IN_PROGRESS`. Decisiones de dominio aprobadas el 2026-12-16 y DER completo propuesto. Se implementa por bloques; los bloques 1 y 2 están validados en local. |
 | T07.07 | Adaptador Lambda ETL inicial | `PENDING`. Revisar después de T07.06. El handler delgado puede probarse con dobles antes de integrar la base. |
 | T07.08 | Permisos IAM de mínimo privilegio | `PENDING`. Depende del comportamiento aprobado de T07.07. Los cambios reales requieren T03 y autorización. |
 | T07.09 | Conectar eventos de S3 a Lambda | `PENDING`. Depende de T07.07 y T07.08. Definir filtro, reintentos y estrategia de idempotencia antes de habilitar la ingesta. |
@@ -161,6 +161,8 @@ La integración completa de estos pasos sigue pendiente. El modelo histórico de
 **T07.06.06 — Base de Prisma 7.** Esquema PostgreSQL con los seis enums aprobados y configuración de la CLI en el workspace del backend. `prisma format` y `prisma validate` pasaron en local con Prisma 7.10.1, sin conexión a una base de datos. El esquema inicial se pudo validar antes de disponer del entorno PostgreSQL local. Las entidades, el cliente generado, la integración y las migraciones siguen pendientes.
 
 **T07.06 · Bloque 1 — User y AthleteProfile.** Aprobado por el propietario el 2026-12-16. `User` (UUID, `identityIssuer?`, `identitySubject?`, `displayName`, sin email) y `AthleteProfile` (`userId` único, `timezone`) con relación 1 — 0..1 y `onDelete: Restrict`. `apps/backend/generated/` queda ignorado por Git. `prisma format`, `prisma validate`, `prisma migrate diff --from-empty` (SQL sin conexión), typecheck, lint, test y `git diff --check` pasaron con una URL ficticia. Pendiente para la migración: CHECK que exige `identityIssuer` e `identitySubject` juntos. No se ejecutaron migraciones ni hay base conectada.
+
+**T07.06 · Bloque 2 — Organizaciones y membresías.** Aprobado por el propietario el 2026-12-16. `Organization` (`status` con el enum nuevo `OrganizationStatus`), `OrganizationMembership` como tabla intermedia N:M entre `User` y `Organization` (UNIQUE `(organizationId, userId)`, `status`, `endedAt?`) y `MembershipRole` con PK compuesta `(membershipId, role)`, porque una persona puede ser COACH y ATHLETE en la misma organización. Ser miembro no da acceso a historiales; eso depende de las asignaciones del bloque 3. Pasaron las mismas validaciones del bloque 1. Pendiente para la migración: CHECK de `endedAt` cuando el estado es REVOKED. En la aplicación: al menos un rol por membresía y al menos un OWNER por organización.
 
 ## T08 — Backend API y carga prefirmada S3
 

@@ -45,6 +45,11 @@ enum AuditActorType {
   AI
 }
 
+enum OrganizationStatus {
+  ACTIVE
+  ARCHIVED
+}
+
 model User {
   id              String   @id @default(uuid()) @db.Uuid
   identityIssuer  String?
@@ -54,6 +59,7 @@ model User {
   updatedAt       DateTime @updatedAt @db.Timestamptz(3)
 
   athleteProfile AthleteProfile?
+  memberships    OrganizationMembership[]
 
   @@unique([identityIssuer, identitySubject])
 }
@@ -66,4 +72,40 @@ model AthleteProfile {
   updatedAt DateTime @updatedAt @db.Timestamptz(3)
 
   user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+}
+
+model Organization {
+  id        String             @id @default(uuid()) @db.Uuid
+  name      String
+  status    OrganizationStatus @default(ACTIVE)
+  createdAt DateTime           @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime           @updatedAt @db.Timestamptz(3)
+
+  memberships OrganizationMembership[]
+}
+
+model OrganizationMembership {
+  id             String           @id @default(uuid()) @db.Uuid
+  organizationId String           @db.Uuid
+  userId         String           @db.Uuid
+  status         MembershipStatus @default(INVITED)
+  createdAt      DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime         @updatedAt @db.Timestamptz(3)
+  endedAt        DateTime?        @db.Timestamptz(3)
+
+  organization Organization     @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  user         User             @relation(fields: [userId], references: [id], onDelete: Restrict)
+  roles        MembershipRole[]
+
+  @@unique([organizationId, userId])
+}
+
+model MembershipRole {
+  membershipId String           @db.Uuid
+  role         OrganizationRole
+  grantedAt    DateTime         @default(now()) @db.Timestamptz(3)
+
+  membership OrganizationMembership @relation(fields: [membershipId], references: [id], onDelete: Restrict)
+
+  @@id([membershipId, role])
 }

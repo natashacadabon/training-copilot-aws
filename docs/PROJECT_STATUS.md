@@ -45,7 +45,7 @@ El repositorio tiene la ruta `GET /health` y una definición SAM de S3 con bloqu
 | T06 | Estructura monorepo | DONE | Instalación, compilación, calidad y emulación verificadas en local. |
 | T07 | Infraestructura base y fundación relacional | IN_PROGRESS | T07.01–T07.05 revisadas o validadas en local. |
 | T07.06 (V1) | Diseño DynamoDB Single-Table | SUPERSEDED | Reemplazado por ADR-013. |
-| T07.06 (V2) | Diseño relacional con PostgreSQL y Prisma | IN_PROGRESS | Bloques 1 a 7 (identidad, organizaciones, asignaciones, entrenamientos, planes, auditoría e IA) validados en local, sin base conectada. Falta la revisión completa. |
+| T07.06 (V2) | Diseño relacional con PostgreSQL y Prisma | IN_REVIEW | Esquema completo (18 modelos, 14 enums) validado en local sin base conectada. Falta la revisión del propietario. |
 
 Consultar `BACKLOG.md` para el alcance completo.
 
@@ -88,7 +88,7 @@ La creación real de AWS Budgets y alertas no está confirmada. Las alertas no c
 
 ### T07.06 — Diseño relacional con PostgreSQL y Prisma
 
-Esperar la confirmación del propietario para revisar el [modelo candidato](DATA_MODEL.md) mediante Learning-Driven Development. La revisión debe acordar el primer incremento, sus relaciones y los límites de acceso. PostgreSQL local, Prisma, migraciones y repositorios tienen sus propios pasos de aprobación en el [backlog](BACKLOG.md).
+El esquema completo está implementado y validado sin base conectada ([modelo](DATA_MODEL.md)). Falta que el propietario lo revise para cerrar T07.06. Después siguen PostgreSQL local con Docker Compose (T07.06.b), la primera migración con sus CHECK e índices parciales y las pruebas de integración, cada paso con su propia aprobación en el [backlog](BACKLOG.md).
 
 ## 8. Registro de actualizaciones
 
@@ -111,5 +111,6 @@ Esperar la confirmación del propietario para revisar el [modelo candidato](DATA
 | 2026-12-16 | T07.06 bloque 5 agrega `TrainingPlan`, `TrainingPlanVersion`, `PlanDay`, `PlanExercise`, el enum `PlanVersionStatus` y la FK opcional `WorkoutSession.planDayId`. Pasan `prisma format`, `prisma validate`, `prisma migrate diff --from-empty`, `prisma generate` con `tsc`, typecheck, lint, test y `git diff --check`. Sin migraciones ni base conectada. |
 | 2026-12-16 | T07.06 bloque 6 agrega `AuditEvent` y el enum `AuditAction`. Pasan `prisma format`, `prisma validate`, `prisma migrate diff --from-empty`, `prisma generate` con `tsc`, typecheck, lint, test y `git diff --check`. Sin migraciones ni base conectada. |
 | 2026-12-16 | T07.06 bloque 7 agrega `AIAnalysis`, `RoutineProposal`, `RoutineReview` y los enums `AnalysisStatus`, `ProposalStatus` y `ReviewDecision`. Pasan `prisma format`, `prisma validate`, `prisma migrate diff --from-empty`, `prisma generate` con `tsc`, typecheck, lint, test y `git diff --check`. Sin migraciones ni base conectada. |
+| 2026-12-16 | T07.06 bloque 8 revisa el esquema completo, agrega el índice `OrganizationMembership(userId)`, actualiza `DATA_MODEL.md` a V3 y registra ADR-017. Pasan `prisma format`, `prisma validate`, `prisma migrate diff --from-empty` (18 tablas), `prisma generate` con `tsc`, typecheck, lint, test y `git diff --check`. T07.06 queda en revisión. |
 
 Actualizá este archivo cuando haya evidencia nueva. No agregues resultados hipotéticos.

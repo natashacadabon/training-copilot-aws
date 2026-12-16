@@ -131,3 +131,25 @@ Estados posibles: `PROPUESTA`, `ACEPTADA`, `RECHAZADA`, `REEMPLAZADA`.
 - **Decisión.** Docker y Docker Compose están aprobados para desarrollo y pruebas locales. El entorno deberá levantar PostgreSQL con volumen persistente y base de pruebas separada, ejecutar migraciones Prisma y permitir probar el backend y el frontend contra la base local. Se admiten procesos nativos y contenedores locales, con la configuración de conexión fuera del dominio. Kubernetes queda como objetivo de aprendizaje.
 - **Motivo y costo.** Separar el runtime del núcleo de negocio permite comparar despliegues con el mismo backend. Antes de elegir un destino, comparar capacidad, costo fijo y variable, red, permisos y operación.
 - **Límites.** ECR, ECS, Fargate y EKS quedan fuera de esta etapa. El despliegue de contenedores en AWS y la creación de otros recursos reales requieren aprobación específica. La implementación local se aborda por incrementos del backlog.
+
+## ADR-017 — Modelo de dominio de T07.06
+
+- **Fecha** 2026-12-16.
+- **Estado** ACEPTADA. Esquema Prisma implementado y validado sin base conectada.
+- **Contexto.** ADR-015 dejaba pendientes la relación entrenador-atleta y la necesidad de organizaciones. El propietario definió el dominio para completar el modelo relacional.
+- **Decisión.**
+  - Usuarios independientes que pueden pertenecer a varias organizaciones sin duplicar su identidad (modelo C).
+  - Como máximo un perfil deportivo por usuario, con un historial único.
+  - Las organizaciones administran membresías. Los roles se asignan por membresía, y una persona puede tener varios a la vez.
+  - Los entrenadores acceden a deportistas solo mediante asignaciones explícitas, revocables y con permisos propios.
+  - Edición con trazabilidad (política B) mediante `AuditEvent`.
+  - Catálogo común de ejercicios con modalidades STRENGTH, CARDIO y MOBILITY.
+  - Rutinas versionadas.
+  - Entidades de análisis y propuestas de IA con una decisión humana final.
+- **Alternativas consideradas.**
+  - Un rol único por membresía: no admite a una persona que sea COACH y ATHLETE.
+  - Tablas separadas para cardio y movilidad: duplican estructura sin un beneficio claro.
+  - Permisos en una tabla genérica: complejidad innecesaria para cuatro permisos.
+  - Varias revisiones por propuesta: no hay un caso de revisión en etapas.
+- **Consecuencias.** Las reglas que Prisma no expresa se agregarán como CHECK e índices parciales en la primera migración. El aislamiento se aplica en cada consulta, sin depender de la pertenencia a una organización. Detalle en [DATA_MODEL.md](DATA_MODEL.md).
+- **Validación pendiente.** Pruebas de integración contra PostgreSQL local con base de pruebas separada.
